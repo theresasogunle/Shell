@@ -51,7 +51,6 @@ public class Main {
         boolean hasCmdName = false;
 
         for (String path : paths) {
-
             boolean isPresentExact = path.contains(cmdName);
             if (isPresentExact) {
                 boolean isExecutable = Files.isExecutable(Path.of(path));
@@ -60,16 +59,13 @@ public class Main {
                 if (exists && !isExecutable) {
                     continue;
                 }
-
                 if (isExecutable) {
                     System.out.println(command + " is " + path);
                     hasCmdName = true;
-
                 }
 
             }
         }
-
         if (!hasCmdName) {
             System.out.println(command + ": not found");
         }
