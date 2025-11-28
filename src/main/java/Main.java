@@ -1,73 +1,102 @@
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Scanner;
+import java.util.Set;
 
 public class Main {
-    static void main(String[] args) throws Exception {
-        // call parsePath
-
-        while (true) {
-            System.out.print("$ ");
-            Scanner sc = new Scanner(System.in);
-            String command = sc.nextLine();
-            String[] cmdArgs = command.split(" ");
-            String cmd = cmdArgs[0];
-
-            switch (cmd) {
-                case "exit":
-                    System.exit(0);
-                    break;
-                case "echo":
-                    List<String> list = new ArrayList<String>(Arrays.asList(cmdArgs));
-                    list.removeFirst();
-                    String joined = String.join(" ", list);
-                    System.out.println(joined);
-                    break;
-                case "type":
-                    String type = cmdArgs[1];
-
-                    if (type.equals("exit") || type.equals("echo") || type.equals("type")) {
-                        System.out.println(type + " is a shell builtin");
-                    } else {
-                        parsePath(command, type);
-                    }
-                    break;
-                default:
-                    System.out.println(command + ": command not found");
+    public static void main(String[] args) {
+        CommandHandler commandHandler = new CommandHandler();
+        try (Scanner scanner = new Scanner(System.in)) {
+            while (true) {
+                System.out.print("$ ");
+                String input = scanner.nextLine();
+                commandHandler.handleCommand(input);
             }
         }
     }
+}
 
-    public static void parsePath(String command, String cmdName) {
-        String envPath = System.getenv("PATH");
-        String separator = File.pathSeparator;
-        String[] pathsArray = envPath.split(separator);
-        // convert to arrayList
-        ArrayList<String> paths = new ArrayList<>(Arrays.asList(pathsArray));
-        boolean hasCmdName = false;
+interface Command {
+    void execute(String arguments);
+}
 
-        for (String path : paths) {
-            boolean isPresentExact = path.contains(cmdName);
-            if (isPresentExact) {
-                boolean isExecutable = Files.isExecutable(Path.of(path));
-                boolean exists = Files.exists(Path.of(path));
+class CommandHandler {
+    private final Map<String, Command> commands = new HashMap<>();
 
-                if (exists && !isExecutable) {
-                    continue;
-                }
-                if (isExecutable) {
-                    System.out.println(command + " is " + path);
-                    hasCmdName = true;
-                }
+    public CommandHandler() {
+        commands.put("echo", new EchoCommand());
+        commands.put("exit", new ExitCommand());
+        commands.put("type", new TypeCommand());
+    }
 
-            }
+    public void handleCommand(String input) {
+        String[] parts = input.split(" ", 2);
+        String commandName = parts[0];
+        String arguments = parts.length > 1 ? parts[1] : "";
+
+        Command command = commands.get(commandName);
+        if (command != null) {
+            command.execute(arguments);
+        } else {
+            System.out.println(commandName + ": command not found");
         }
-        if (!hasCmdName) {
-            System.out.println(command + ": not found");
+    }
+}
+
+class EchoCommand implements Command {
+    @Override
+    public void execute(String arguments) {
+        System.out.println(arguments);
+    }
+}
+
+class ExitCommand implements Command {
+    @Override
+    public void execute(String arguments) {
+        System.exit(0);
+    }
+}
+
+class TypeCommand implements Command {
+    private static final Set<String> BUILTIN_COMMANDS = new HashSet<>();
+
+    static {
+        BUILTIN_COMMANDS.add("echo");
+        BUILTIN_COMMANDS.add("exit");
+        BUILTIN_COMMANDS.add("type");
+    }
+
+    // need to add path search logic for valid or invalid commands and handle the edge cases
+    // gracefully.
+    String path = System.getenv("PATH");
+    String[] dirs = path == null ? new String[0] : path.split(File.pathSeparator);
+
+    @Override
+    public void execute(String arguments) {
+        if (BUILTIN_COMMANDS.contains(arguments)) {
+            System.out.println(arguments + " is a shell builtin");
+        } else if (dirs.length > 0) {
+            // Logic to check if the command exists in any of the directories in PATH
+            boolean found = false;
+            // System.out.println("path dirs length: " + dirs.length);
+            // System.out.println("path name: " + path);
+            for (String dir : dirs) {
+                // print debug for dir
+                // System.out.println("Checking directory: " + dir);
+                File file = new File(dir, arguments);
+                if (file.exists() && file.canExecute()) {
+                    System.out.println(arguments + " is " + file);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                System.out.println(arguments + ": not found");
+            }
+        } else {
+            System.out.println(arguments + ": not found");
         }
     }
 }
