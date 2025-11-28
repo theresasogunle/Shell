@@ -1,12 +1,10 @@
+import java.io.BufferedReader;
 import java.io.File;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Scanner;
-import java.util.Set;
+import java.io.InputStreamReader;
+import java.util.*;
 
 public class Main {
-    public static void main(String[] args) {
+    static void main(String[] args) {
         CommandHandler commandHandler = new CommandHandler();
         try (Scanner scanner = new Scanner(System.in)) {
             while (true) {
@@ -19,7 +17,7 @@ public class Main {
 }
 
 interface Command {
-    void execute(String arguments);
+    void execute(String arguments, Optional<String> commandName);
 }
 
 class CommandHandler {
@@ -38,23 +36,25 @@ class CommandHandler {
 
         Command command = commands.get(commandName);
         if (command != null) {
-            command.execute(arguments);
+            command.execute(arguments, Optional.empty());
         } else {
-            System.out.println(commandName + ": command not found");
+            Command extCommand = new ExternalCommand();
+            extCommand.execute(arguments, Optional.of(commandName));
+//            System.out.println(commandName + ": command not found");
         }
     }
 }
 
 class EchoCommand implements Command {
     @Override
-    public void execute(String arguments) {
+    public void execute(String arguments, Optional<String> commandName) {
         System.out.println(arguments);
     }
 }
 
 class ExitCommand implements Command {
     @Override
-    public void execute(String arguments) {
+    public void execute(String arguments, Optional<String> commandName) {
         System.exit(0);
     }
 }
@@ -74,7 +74,7 @@ class TypeCommand implements Command {
     String[] dirs = path == null ? new String[0] : path.split(File.pathSeparator);
 
     @Override
-    public void execute(String arguments) {
+    public void execute(String arguments, Optional<String> commandName) {
         if (BUILTIN_COMMANDS.contains(arguments)) {
             System.out.println(arguments + " is a shell builtin");
         } else if (dirs.length > 0) {
@@ -98,5 +98,59 @@ class TypeCommand implements Command {
         } else {
             System.out.println(arguments + ": not found");
         }
+    }
+
+
+}
+
+class ExternalCommand implements Command {
+    @Override
+    public void execute(String arguments, Optional<String> commandName) {
+        String path = System.getenv("PATH");
+        String[] dirs = path == null ? new String[0] : path.split(File.pathSeparator);
+        if (dirs.length > 0) {
+            boolean found = false;
+            for (String dir : dirs) {
+                File file = new File(dir, commandName.get());
+                if (file.exists() && file.canExecute()) {
+                    found = true;
+                    List<String> commandParts = new ArrayList<>();
+
+                    // Add the command name first
+                    String cmd = commandName.get();
+                    commandParts.add(cmd);
+
+
+                    String[] argumentStrings = arguments.trim().split("\\s+");
+
+                    // Add all the parsed arguments to the list
+                    // We use addAll to append the array contents
+                    commandParts.addAll(Arrays.asList(argumentStrings));
+
+
+                    try {
+                        ProcessBuilder builder = new ProcessBuilder(commandParts);
+                        builder.redirectErrorStream(true);
+                        Process process = builder.start();
+
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            System.out.println(line);
+                        }
+
+
+                    } catch (Exception e) {
+                        System.out.println(e.getMessage());
+                    }
+
+
+                }
+            }
+            if (!found) {
+                System.out.println(commandName.get() + ": command not found");
+            }
+        }
+
     }
 }
