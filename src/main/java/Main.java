@@ -24,7 +24,7 @@ public class Main {
                  case "type":
                      String type = cmdArgs[1];
 
-                     if(type.equals("exit") || type.equals("echo")) {
+                     if(type.equals("exit") || type.equals("echo") || type.equals("type")) {
                          System.out.println(type+" is a shell builtin");
                      }else {
                          System.out.println(type+": not found");
