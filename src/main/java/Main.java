@@ -21,6 +21,15 @@ public class Main {
                      String joined = String.join(" ", list);
                      System.out.println(joined);
                      break;
+                 case "type":
+                     String type = cmdArgs[1];
+
+                     if(type.equals("exit") || type.equals("echo")) {
+                         System.out.println(type+" is a shell builtin");
+                     }else {
+                         System.out.println(type+": not found");
+                     }
+                     break;
                  default:
                      System.out.println(command + ": command not found");
              }
