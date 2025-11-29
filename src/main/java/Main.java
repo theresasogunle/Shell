@@ -27,6 +27,7 @@ class CommandHandler {
         commands.put("echo", new EchoCommand());
         commands.put("exit", new ExitCommand());
         commands.put("type", new TypeCommand());
+        commands.put("pwd", new PwdCommand());
     }
 
     public void handleCommand(String input) {
@@ -40,7 +41,6 @@ class CommandHandler {
         } else {
             Command extCommand = new ExternalCommand();
             extCommand.execute(arguments, Optional.of(commandName));
-//            System.out.println(commandName + ": command not found");
         }
     }
 }
@@ -66,6 +66,7 @@ class TypeCommand implements Command {
         BUILTIN_COMMANDS.add("echo");
         BUILTIN_COMMANDS.add("exit");
         BUILTIN_COMMANDS.add("type");
+        BUILTIN_COMMANDS.add("pwd");
     }
 
     // need to add path search logic for valid or invalid commands and handle the edge cases
@@ -152,5 +153,13 @@ class ExternalCommand implements Command {
             }
         }
 
+    }
+}
+
+class PwdCommand implements Command {
+    @Override
+    public void execute(String arguments, Optional<String> commandName) {
+        String path = System.getProperty("user.dir");
+        System.out.println(path);
     }
 }
